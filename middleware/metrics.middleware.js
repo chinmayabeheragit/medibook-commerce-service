@@ -12,6 +12,13 @@ const httpRequestDuration = new client.Histogram({
   registers: [register],
 });
 
+const httpRequestTotal = new client.Counter({
+  name: 'http_requests_total',
+  help: 'Total number of HTTP requests',
+  labelNames: ['method', 'route', 'status_code'],
+  registers: [register],
+});
+
 const httpErrorsTotal = new client.Counter({
   name: 'http_errors_total',
   help: 'Total number of HTTP errors (4xx and 5xx)',
@@ -30,6 +37,12 @@ export const metricsMiddleware = (req, res, next) => {
       { method: req.method, route, status_code: res.statusCode },
       duration
     );
+
+    httpRequestTotal.inc({
+      method: req.method,
+      route,
+      status_code: res.statusCode,
+    });
 
     if (res.statusCode >= 400) {
       httpErrorsTotal.inc({
